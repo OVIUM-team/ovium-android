@@ -29,6 +29,7 @@ import com.ovium.app.BuildConfig
 import com.ovium.app.data.local.AnimalEntity
 import com.ovium.app.data.local.OviumDatabase
 import com.ovium.app.data.local.PartoEntity
+import com.ovium.app.data.local.migracionPartos
 import com.ovium.app.data.local.PesajeEntity
 import com.ovium.app.data.remote.ApiClient
 import java.io.IOException
@@ -46,7 +47,7 @@ private object BaseInventario {
             contexto.applicationContext,
             OviumDatabase::class.java,
             "ovium.db"
-        ).build().also { instancia = it }
+        ).addMigrations(migracionPartos).build().also { instancia = it }
 }
 
 @Composable
@@ -156,6 +157,16 @@ fun FichaAnimalScreen(animalId: String, onVolver: () -> Unit) {
     val animal by consultaAnimal.collectAsStateWithLifecycle(initialValue = null)
     val partos by consultaPartos.collectAsStateWithLifecycle(initialValue = null)
     val pesajes by consultaPesajes.collectAsStateWithLifecycle(initialValue = null)
+    var registrarParto by remember { mutableStateOf(false) }
+    var editarParto by remember { mutableStateOf<PartoEntity?>(null) }
+    val madre = animal
+    if (madre != null && (registrarParto || editarParto != null)) {
+        RegistroPartoDialog(madre, editarParto, dao::guardarParto) {
+            registrarParto = false
+            editarParto = null
+        }
+    }
+
 
     val animalSeleccionado = animal
     if (mostrarRegistro && animalSeleccionado != null) {
@@ -214,16 +225,18 @@ fun FichaAnimalScreen(animalId: String, onVolver: () -> Unit) {
                 }
             }
 
-            item { Text("Partos", style = MaterialTheme.typography.titleMedium) }
+            item {
+                Text("Partos", style = MaterialTheme.typography.titleMedium)
+                if (ficha.sexo.equals("hembra", ignoreCase = true) && ficha.estado == "activo") {
+                    Button(onClick = { registrarParto = true }) { Text("Registrar parto") }
+                }
+            }
             val historialPartos = partos
             when {
                 historialPartos == null -> item { Text("Cargando partos…") }
                 historialPartos.isEmpty() -> item { Text("Sin partos registrados.") }
                 else -> items(historialPartos, key = { "parto-${it.id}" }) { parto ->
-                    Column {
-                        Text(parto.fecha)
-                        parto.observaciones?.let { Text(it) }
-                    }
+                    ResumenParto(parto, onEditar = { editarParto = parto })
                 }
             }
         }
