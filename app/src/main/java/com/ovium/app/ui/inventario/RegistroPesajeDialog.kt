@@ -82,12 +82,14 @@ internal fun RegistroPesajeDialog(
                     onCerrar()
                     return@TextButton
                 }
-                val dia = runCatching { LocalDate.parse(fecha.trim()) }.getOrNull()
+                val lectura = leerFechaCaptura(fecha, hoy)
                 val kilos = peso.trim().replace(',', '.').toBigDecimalOrNull()
-                if (dia == null || dia.isAfter(hoy)) {
-                    mensaje = "Ingresa una fecha válida que no sea futura."
+                if (lectura !is FechaCaptura.Valida) {
+                    mensaje = lectura.mensajeDeError()
                     return@TextButton
                 }
+                val dia = lectura.fecha
+                fecha = dia.toString()
                 if (kilos == null || kilos <= BigDecimal.ZERO ||
                     kilos > BigDecimal("999999.99") || kilos.scale() !in 0..2
                 ) {

@@ -161,11 +161,13 @@ internal fun RegistroPartoDialog(
                     error = "La ventana de edición terminó. El parto está bloqueado."
                     return@guardarParto
                 }
-                val dia = runCatching { LocalDate.parse(fecha.trim()) }.getOrNull()
-                if (dia == null || dia.isAfter(ahora.toLocalDate())) {
-                    error = "Ingresa una fecha válida que no sea futura."
+                val lectura = leerFechaCaptura(fecha, ahora.toLocalDate())
+                if (lectura !is FechaCaptura.Valida) {
+                    error = lectura.mensajeDeError()
                     return@guardarParto
                 }
+                val dia = lectura.fecha
+                fecha = dia.toString()
                 val imagen = foto
                 if (imagen == null) {
                     error = "Adjunta una foto del parto."
