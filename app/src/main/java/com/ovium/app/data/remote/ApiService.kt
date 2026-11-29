@@ -27,6 +27,13 @@ interface ApiService {
         @Body pesaje: RegistroPesaje
     ): Response<Unit>
 
+    /** Historial de pesajes del animal; se usa para confirmar un 409 por id repetido. */
+    @GET("ranchos/{rancho}/animales/{animal}/pesajes")
+    suspend fun listarPesajes(
+        @Path("rancho") ranchoId: String,
+        @Path("animal") animalId: String
+    ): Response<PesajesAnimalApi>
+
     @retrofit2.http.POST("auth/login")
     suspend fun login(@retrofit2.http.Body credentials: LoginRequest): Response<LoginResponse>
 }
@@ -39,6 +46,10 @@ data class LoginResponse(
 )
 
 data class RegistroPesaje(val id: String, val fecha: String, val tipo: String, val peso: BigDecimal)
+
+data class PesajesAnimalApi(val pesajes: List<PesajeApi>?)
+
+data class PesajeApi(val id: String)
 
 
 data class RanchoApi(val id: String)
