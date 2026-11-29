@@ -30,6 +30,7 @@ import com.ovium.app.data.local.PartoEntity
 import com.ovium.app.data.local.BaseLocal
 import com.ovium.app.data.local.PesajeEntity
 import com.ovium.app.data.remote.ApiClient
+import com.ovium.app.data.sync.EstadoSincronizacion
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 import retrofit2.HttpException
@@ -207,6 +208,7 @@ fun FichaAnimalScreen(animalId: String, onVolver: () -> Unit) {
                     Column {
                         Text("${pesaje.fecha} · $peso kg")
                         Text(resumenPesaje(ficha, pesaje, historialPesajes))
+                        EstadoSincronizacionPesaje(pesaje)
                     }
                 }
             }
@@ -287,4 +289,25 @@ private suspend fun importarAnimalesDePrueba(base: OviumDatabase): Int {
         remotos.filter { locales.add(it.id) }.forEach { dao.guardarAnimal(it) }
     }
     return remotos.size
+}
+
+@Composable
+private fun EstadoSincronizacionPesaje(pesaje: PesajeEntity) {
+    when (pesaje.estadoSincronizacion) {
+        EstadoSincronizacion.SINCRONIZADO -> Text(
+            "Sincronizado",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelMedium
+        )
+        EstadoSincronizacion.ERROR -> Text(
+            "Error al sincronizar: ${pesaje.mensajeSincronizacion ?: "sin detalle"}",
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.labelMedium
+        )
+        else -> Text(
+            "Pendiente de sincronizar",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium
+        )
+    }
 }
