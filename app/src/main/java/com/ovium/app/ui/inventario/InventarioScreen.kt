@@ -1,6 +1,5 @@
 package com.ovium.app.ui.inventario
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,13 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.room.Room
 import androidx.room.withTransaction
 import com.ovium.app.BuildConfig
 import com.ovium.app.data.local.AnimalEntity
 import com.ovium.app.data.local.OviumDatabase
 import com.ovium.app.data.local.PartoEntity
-import com.ovium.app.data.local.migracionPartos
+import com.ovium.app.data.local.BaseLocal
 import com.ovium.app.data.local.PesajeEntity
 import com.ovium.app.data.remote.ApiClient
 import java.io.IOException
@@ -38,22 +36,10 @@ import retrofit2.HttpException
 import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
-private object BaseInventario {
-    private var instancia: OviumDatabase? = null
-
-    @Synchronized
-    fun obtener(contexto: Context): OviumDatabase =
-        instancia ?: Room.databaseBuilder(
-            contexto.applicationContext,
-            OviumDatabase::class.java,
-            "ovium.db"
-        ).addMigrations(migracionPartos).build().also { instancia = it }
-}
-
 @Composable
 fun InventarioScreen(onAnimal: (String) -> Unit, onVolver: () -> Unit) {
     val contexto = LocalContext.current.applicationContext
-    val base = remember(contexto) { BaseInventario.obtener(contexto) }
+    val base = remember(contexto) { BaseLocal.obtener(contexto) }
     val consulta = remember(base) { base.localDao().observarAnimales() }
     val animales by consulta.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
@@ -148,7 +134,7 @@ fun InventarioScreen(onAnimal: (String) -> Unit, onVolver: () -> Unit) {
 @Composable
 fun FichaAnimalScreen(animalId: String, onVolver: () -> Unit) {
     val contexto = LocalContext.current.applicationContext
-    val base = remember(contexto) { BaseInventario.obtener(contexto) }
+    val base = remember(contexto) { BaseLocal.obtener(contexto) }
     val dao = base.localDao()
     val consultaAnimal = remember(dao, animalId) { dao.observarAnimal(animalId) }
     val consultaPartos = remember(dao, animalId) { dao.observarPartos(animalId) }

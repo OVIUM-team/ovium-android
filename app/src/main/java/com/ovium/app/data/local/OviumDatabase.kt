@@ -132,6 +132,9 @@ abstract class OviumDatabase : RoomDatabase() {
     abstract fun localDao(): OviumLocalDao
 }
 
+/** Migraciones en orden; BaseLocal las registra todas. */
+internal val migraciones: Array<Migration> by lazy { arrayOf(migracionPartos) }
+
 internal val migracionPartos = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         val usaColumnaAnterior = db.query("PRAGMA table_info(pesaje)").use { columnas ->
