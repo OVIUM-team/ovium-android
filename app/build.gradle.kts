@@ -75,6 +75,8 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.work.runtime.ktx)
+    // room-testing (MigrationTestHelper) necesita 1.8.1; las pruebas heredan la versión de la app.
+    implementation(libs.kotlinx.serialization.core)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
