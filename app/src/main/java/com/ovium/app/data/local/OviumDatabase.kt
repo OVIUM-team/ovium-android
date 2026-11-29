@@ -89,7 +89,9 @@ data class PesajeEntity(
     @ColumnInfo(name = "peso_cent") val pesoCent: Long,
     @ColumnInfo(name = "registrado_por") val registradoPor: String,
     @ColumnInfo(name = "estado_sincronizacion", defaultValue = "'pendiente'")
-    val estadoSincronizacion: String = "pendiente"
+    val estadoSincronizacion: String = "pendiente",
+    /** Motivo cuando la API rechaza el pesaje (estado 'error'). */
+    @ColumnInfo(name = "mensaje_sincronizacion") val mensajeSincronizacion: String? = null
 ) {
     init {
         require(pesoCent > 0) { "El peso debe ser mayor que cero." }
@@ -121,11 +123,20 @@ interface OviumLocalDao {
 
     @Query("SELECT * FROM pesaje WHERE animal_id = :animalId ORDER BY fecha DESC")
     fun observarPesajes(animalId: String): Flow<List<PesajeEntity>>
+
+    @Query("SELECT * FROM pesaje WHERE estado_sincronizacion = 'pendiente' ORDER BY fecha, id")
+    suspend fun pesajesPendientes(): List<PesajeEntity>
+
+    @Query("SELECT * FROM animal WHERE id = :animalId")
+    suspend fun animalPorId(animalId: String): AnimalEntity?
+
+    @Query("UPDATE pesaje SET estado_sincronizacion = :estado, mensaje_sincronizacion = :mensaje WHERE id = :id")
+    suspend fun actualizarSincronizacionPesaje(id: String, estado: String, mensaje: String?)
 }
 
 @Database(
     entities = [AnimalEntity::class, PartoEntity::class, PesajeEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class OviumDatabase : RoomDatabase() {
@@ -133,7 +144,7 @@ abstract class OviumDatabase : RoomDatabase() {
 }
 
 /** Migraciones en orden; BaseLocal las registra todas. */
-internal val migraciones: Array<Migration> by lazy { arrayOf(migracionPartos) }
+internal val migraciones: Array<Migration> by lazy { arrayOf(migracionPartos, migracionMensajeSincronizacion) }
 
 internal val migracionPartos = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -168,5 +179,12 @@ internal val migracionPartos = object : Migration(1, 2) {
         }
         db.execSQL("ALTER TABLE parto ADD COLUMN crias_json TEXT")
         db.execSQL("ALTER TABLE parto ADD COLUMN foto_jpeg BLOB")
+    }
+}
+
+/** Versión 3: guarda el motivo cuando la API rechaza un pesaje. */
+internal val migracionMensajeSincronizacion = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE pesaje ADD COLUMN mensaje_sincronizacion TEXT")
     }
 }
