@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Ovium" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Ovium" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ovium_fondo</item>
+        <item name="android:colorPrimary">@color/ovium_primario</item>
+        <item name="android:colorAccent">@color/ovium_primario</item>
+    </style>
 </resources>
