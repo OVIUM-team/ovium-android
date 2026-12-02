@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -16,7 +17,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ovium.app.ui.components.OviumButton
 
 @Composable
-fun HomeScreen(onInventario: () -> Unit, viewModel: HomeViewModel = viewModel()) {
+fun HomeScreen(
+    onInventario: () -> Unit,
+    onCerrarSesion: () -> Unit,
+    viewModel: HomeViewModel = viewModel()
+) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
     Column(
@@ -42,5 +47,6 @@ fun HomeScreen(onInventario: () -> Unit, viewModel: HomeViewModel = viewModel())
             enabled = estado != EstadoConexion.Probando
         )
         OviumButton(texto = "Ver inventario", onClick = onInventario)
+        TextButton(onClick = onCerrarSesion) { Text("Cerrar sesión") }
     }
 }
