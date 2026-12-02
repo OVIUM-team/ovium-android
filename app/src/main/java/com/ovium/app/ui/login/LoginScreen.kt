@@ -15,11 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ovium.app.data.remote.ApiClient
 import com.ovium.app.data.remote.LoginRequest
+import com.ovium.app.data.sync.SincronizacionPesajesWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -31,6 +33,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
     var cargando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val contexto = LocalContext.current.applicationContext
 
     Column(
         modifier = Modifier
@@ -78,6 +81,8 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
                         when {
                             respuesta.isSuccessful && !token.isNullOrBlank() -> {
                                 ApiClient.guardarToken(token)
+                                // Reenvía lo que quedó pendiente por una sesión vencida (401).
+                                SincronizacionPesajesWorker.programar(contexto)
                                 onLoginSuccess()
                             }
                             respuesta.code() == 401 ->

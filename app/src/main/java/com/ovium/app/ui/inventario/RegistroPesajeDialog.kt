@@ -16,9 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.ovium.app.data.local.AnimalEntity
 import com.ovium.app.data.local.PesajeEntity
 import com.ovium.app.data.remote.ApiClient
+import com.ovium.app.data.sync.SincronizacionPesajesWorker
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.temporal.ChronoUnit
@@ -53,6 +55,7 @@ internal fun RegistroPesajeDialog(
     var mensaje by remember { mutableStateOf<String?>(null) }
     val id = remember { UUID.randomUUID().toString() }
     val scope = rememberCoroutineScope()
+    val contexto = LocalContext.current.applicationContext
 
     AlertDialog(
         onDismissRequest = { if (!enviando) onCerrar() },
@@ -113,7 +116,9 @@ internal fun RegistroPesajeDialog(
                             estadoSincronizacion = "pendiente"
                         )
                         guardarLocal(registro)
-                        resumen = "Pesaje guardado en el dispositivo. Pendiente de sincronizar.\n" +
+                        SincronizacionPesajesWorker.programar(contexto)
+                        resumen = "Pesaje guardado en el dispositivo. Pendiente de sincronizar; " +
+                            "se enviará a la API cuando haya conexión.\n" +
                             resumenPesaje(animal, registro, historial)
                         guardado = true
                     } catch (_: SQLiteException) {

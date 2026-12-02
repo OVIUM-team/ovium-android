@@ -1,6 +1,5 @@
 package com.ovium.app.ui.inventario
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,37 +22,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.room.Room
 import androidx.room.withTransaction
 import com.ovium.app.BuildConfig
 import com.ovium.app.data.local.AnimalEntity
 import com.ovium.app.data.local.OviumDatabase
 import com.ovium.app.data.local.PartoEntity
-import com.ovium.app.data.local.migracionPartos
+import com.ovium.app.data.local.BaseLocal
 import com.ovium.app.data.local.PesajeEntity
 import com.ovium.app.data.remote.ApiClient
+import com.ovium.app.data.sync.EstadoSincronizacion
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 import retrofit2.HttpException
 import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
-private object BaseInventario {
-    private var instancia: OviumDatabase? = null
-
-    @Synchronized
-    fun obtener(contexto: Context): OviumDatabase =
-        instancia ?: Room.databaseBuilder(
-            contexto.applicationContext,
-            OviumDatabase::class.java,
-            "ovium.db"
-        ).addMigrations(migracionPartos).build().also { instancia = it }
-}
-
 @Composable
 fun InventarioScreen(onAnimal: (String) -> Unit, onVolver: () -> Unit) {
     val contexto = LocalContext.current.applicationContext
-    val base = remember(contexto) { BaseInventario.obtener(contexto) }
+    val base = remember(contexto) { BaseLocal.obtener(contexto) }
     val consulta = remember(base) { base.localDao().observarAnimales() }
     val animales by consulta.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
@@ -148,7 +135,7 @@ fun InventarioScreen(onAnimal: (String) -> Unit, onVolver: () -> Unit) {
 @Composable
 fun FichaAnimalScreen(animalId: String, onVolver: () -> Unit) {
     val contexto = LocalContext.current.applicationContext
-    val base = remember(contexto) { BaseInventario.obtener(contexto) }
+    val base = remember(contexto) { BaseLocal.obtener(contexto) }
     val dao = base.localDao()
     val consultaAnimal = remember(dao, animalId) { dao.observarAnimal(animalId) }
     val consultaPartos = remember(dao, animalId) { dao.observarPartos(animalId) }
@@ -221,6 +208,7 @@ fun FichaAnimalScreen(animalId: String, onVolver: () -> Unit) {
                     Column {
                         Text("${pesaje.fecha} · $peso kg")
                         Text(resumenPesaje(ficha, pesaje, historialPesajes))
+                        EstadoSincronizacionPesaje(pesaje)
                     }
                 }
             }
@@ -301,4 +289,25 @@ private suspend fun importarAnimalesDePrueba(base: OviumDatabase): Int {
         remotos.filter { locales.add(it.id) }.forEach { dao.guardarAnimal(it) }
     }
     return remotos.size
+}
+
+@Composable
+private fun EstadoSincronizacionPesaje(pesaje: PesajeEntity) {
+    when (pesaje.estadoSincronizacion) {
+        EstadoSincronizacion.SINCRONIZADO -> Text(
+            "Sincronizado",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelMedium
+        )
+        EstadoSincronizacion.ERROR -> Text(
+            "Error al sincronizar: ${pesaje.mensajeSincronizacion ?: "sin detalle"}",
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.labelMedium
+        )
+        else -> Text(
+            "Pendiente de sincronizar",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium
+        )
+    }
 }
