@@ -31,7 +31,8 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
     var usuario by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
     var cargando by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    // Si llegamos aquí porque la sesión venció, se muestra el aviso una sola vez.
+    var error by remember { mutableStateOf(ApiClient.tomarAviso()) }
     val scope = rememberCoroutineScope()
     val contexto = LocalContext.current.applicationContext
 
